@@ -48,6 +48,8 @@ export function resetDbForTests(dbPath = ':memory:'): DatabaseSync {
   return getDb();
 }
 
+import { DEFAULT_CAMPUS_CONFIG } from '../constants.js';
+
 export function initializeSchema(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -346,7 +348,17 @@ export function initializeSchema(db: DatabaseSync): void {
       maxAttempts: 5,
       passThreshold: 0.65,
       additionalCheckThreshold: 0.45,
-      highValueCategories: ['Documents and Identity Cards', 'Jewellery and Accessories', 'Mobile Phones', 'Electronics'],
+      highValueCategories: [
+        'Student ID & Access Cards',
+        'Laptops & Tablets',
+        'Mobile Phones',
+        'Electronics & Chargers',
+        'Jewellery and Accessories',
+      ],
     })
   );
+
+  db.prepare(
+    `INSERT OR IGNORE INTO platform_settings (key, value_json) VALUES (?, ?)`
+  ).run('campus_config', JSON.stringify(DEFAULT_CAMPUS_CONFIG));
 }

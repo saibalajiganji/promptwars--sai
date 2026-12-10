@@ -39,16 +39,24 @@ export const AdminDashboardPage: React.FC = () => {
   const [users, setUsers] = useState<Array<Record<string, unknown>>>([]);
   const [aiLogs, setAiLogs] = useState<Array<Record<string, unknown>>>([]);
   const [weights, setWeights] = useState({ image: 0.3, description: 0.3, location: 0.2, timestamp: 0.1, category: 0.1 });
+  const [campusCfg, setCampusCfg] = useState({
+    campusName: 'Main University Campus',
+    shortName: 'Campus',
+    centerLat: 12.9718,
+    centerLng: 77.5948,
+    geofenceRadiusKm: 3.5,
+  });
   const [statusMsg, setStatusMsg] = useState('');
 
   const loadAll = async () => {
-    const [ov, ver, disp, it, us, ai] = await Promise.all([
+    const [ov, ver, disp, it, us, ai, camp] = await Promise.all([
       apiFetch<AdminOverview>('/admin/overview'),
       apiFetch<{ verifications: Array<Record<string, unknown>> }>('/admin/verifications'),
       apiFetch<{ disputes: Array<Record<string, unknown>>; flaggedMessages: Array<Record<string, unknown>> }>('/admin/disputes'),
       apiFetch<{ items: Array<Record<string, unknown>> }>('/admin/items'),
       apiFetch<{ users: Array<Record<string, unknown>> }>('/admin/users'),
       apiFetch<{ logs: Array<Record<string, unknown>>; weights: typeof weights }>('/admin/ai-activity'),
+      apiFetch<{ campus: typeof campusCfg }>('/admin/settings/campus'),
     ]);
     setOverview(ov);
     setVerifications(ver.verifications);
@@ -58,6 +66,13 @@ export const AdminDashboardPage: React.FC = () => {
     setUsers(us.users);
     setAiLogs(ai.logs);
     setWeights(ai.weights);
+    setCampusCfg({
+      campusName: camp.campus.campusName,
+      shortName: camp.campus.shortName,
+      centerLat: camp.campus.centerLat,
+      centerLng: camp.campus.centerLng,
+      geofenceRadiusKm: camp.campus.geofenceRadiusKm,
+    });
   };
 
   useEffect(() => {
@@ -105,6 +120,16 @@ export const AdminDashboardPage: React.FC = () => {
     setStatusMsg(
       `AI scoring weights updated and ${res.reEvaluation?.evaluatedPairs ?? 0} pairs re-evaluated.`
     );
+    loadAll();
+  };
+
+  const handleUpdateCampus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await apiFetch('/admin/settings/campus', {
+      method: 'PUT',
+      body: JSON.stringify(campusCfg),
+    });
+    setStatusMsg(`Campus geofence updated for "${campusCfg.campusName}".`);
     loadAll();
   };
 
@@ -405,35 +430,94 @@ export const AdminDashboardPage: React.FC = () => {
 
       {tab === 'ai' && (
         <div className="grid gap-6 lg:grid-cols-3">
-          <form onSubmit={handleUpdateWeights} className="card-surface p-6 space-y-4">
-            <h2 className="text-base font-bold text-navy-900 flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-electric-600" />
-              AI Matching Weights
-            </h2>
-            <p className="text-xs text-slate-500">
-              Adjust scoring weights and automatically re-evaluate all active lost/found pairs.
-            </p>
-            {(['image', 'description', 'location', 'timestamp', 'category'] as const).map((k) => (
-              <div key={k}>
-                <div className="flex justify-between text-xs font-semibold mb-1 capitalize">
-                  <span>{k}</span>
-                  <span>{Math.round(weights[k] * 100)}%</span>
+          <div className="space-y-6">
+            <form onSubmit={handleUpdateWeights} className="card-surface p-6 space-y-4">
+              <h2 className="text-base font-bold text-navy-900 flex items-center gap-2">
+                <Sliders className="h-4 w-4 text-electric-600" />
+                AI Matching Weights
+              </h2>
+              <p className="text-xs text-slate-500">
+                Adjust scoring weights and automatically re-evaluate all active lost/found pairs.
+              </p>
+              {(['image', 'description', 'location', 'timestamp', 'category'] as const).map((k) => (
+                <div key={k}>
+                  <div className="flex justify-between text-xs font-semibold mb-1 capitalize">
+                    <span>{k}</span>
+                    <span>{Math.round(weights[k] * 100)}%</span>
+                  </div>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={weights[k]}
+                    onChange={(e) => setWeights({ ...weights, [k]: Number(e.target.value) })}
+                    className="input-field py-1.5 text-xs"
+                  />
                 </div>
+              ))}
+              <button type="submit" className="btn-primary w-full text-xs">
+                Save Weights & Re-Evaluate
+              </button>
+            </form>
+
+            <form onSubmit={handleUpdateCampus} className="card-surface p-6 space-y-3">
+              <h2 className="text-base font-bold text-navy-900">Campus Geofence Settings</h2>
+              <p className="text-xs text-slate-500">
+                Restricts reporting and map discovery strictly to your campus boundary.
+              </p>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Campus Name</label>
                 <input
-                  type="number"
-                  step="0.05"
-                  min="0"
-                  max="1"
-                  value={weights[k]}
-                  onChange={(e) => setWeights({ ...weights, [k]: Number(e.target.value) })}
+                  type="text"
+                  required
+                  value={campusCfg.campusName}
+                  onChange={(e) => setCampusCfg({ ...campusCfg, campusName: e.target.value })}
                   className="input-field py-1.5 text-xs"
                 />
               </div>
-            ))}
-            <button type="submit" className="btn-primary w-full text-xs">
-              Save Weights & Re-Evaluate
-            </button>
-          </form>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Center Lat</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    required
+                    value={campusCfg.centerLat}
+                    onChange={(e) => setCampusCfg({ ...campusCfg, centerLat: Number(e.target.value) })}
+                    className="input-field py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Center Lng</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    required
+                    value={campusCfg.centerLng}
+                    onChange={(e) => setCampusCfg({ ...campusCfg, centerLng: Number(e.target.value) })}
+                    className="input-field py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Campus Radius (km)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  max="15"
+                  required
+                  value={campusCfg.geofenceRadiusKm}
+                  onChange={(e) => setCampusCfg({ ...campusCfg, geofenceRadiusKm: Number(e.target.value) })}
+                  className="input-field py-1.5 text-xs"
+                />
+              </div>
+              <button type="submit" className="btn-teal w-full text-xs">
+                Save Campus Boundary
+              </button>
+            </form>
+          </div>
 
           <div className="lg:col-span-2 card-surface p-6 space-y-3">
             <h2 className="text-base font-bold text-navy-900 flex items-center gap-2">

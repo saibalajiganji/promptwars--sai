@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, MapPin, Search, ShieldAlert, Sparkles } from 'lucide-react';
 import { apiFetch } from '../api';
-import { ITEM_CATEGORIES, PublicItem } from '../types';
+import { CampusConfig, DEFAULT_CAMPUS_CONFIG, ITEM_CATEGORIES, PublicItem } from '../types';
 import { StatusPill } from '../components/ConfidenceBadge';
 import { useAuth } from '../context/AuthContext';
 
 export const ExplorePage: React.FC = () => {
   const { user } = useAuth();
+  const [campus, setCampus] = useState<CampusConfig>(DEFAULT_CAMPUS_CONFIG);
   const [items, setItems] = useState<PublicItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,8 +32,8 @@ export const ExplorePage: React.FC = () => {
     if (status) params.set('status', status);
     params.set('sort', sort);
     if (sort === 'nearest') {
-      params.set('lat', '12.9716');
-      params.set('lng', '77.5946');
+      params.set('lat', String(campus.centerLat));
+      params.set('lng', String(campus.centerLng));
     }
 
     apiFetch<{ items: PublicItem[] }>(`/items/search?${params.toString()}`)
@@ -41,8 +42,14 @@ export const ExplorePage: React.FC = () => {
   };
 
   useEffect(() => {
+    apiFetch<{ campus: CampusConfig }>('/public/campus')
+      .then((res) => setCampus(res.campus))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     fetchItems();
-  }, [type, category, sort, status]);
+  }, [type, category, sort, status, location]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,9 +77,9 @@ export const ExplorePage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">Search & Explore Reports</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">Search & Explore Campus Reports</h1>
         <p className="text-sm text-slate-500">
-          Public search shows approximate area zones only. Private addresses and verification identifiers remain hidden.
+          Showing items reported across {campus.campusName}. Building zones stay approximate and verification clues remain private.
         </p>
       </div>
 
@@ -89,13 +96,14 @@ export const ExplorePage: React.FC = () => {
               className="input-field pl-10"
             />
           </div>
-          <input
-            type="text"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Filter by city or area..."
-            className="input-field"
-          />
+          <select value={location} onChange={(e) => setLocation(e.target.value)} className="input-field">
+            <option value="">All Campus Zones</option>
+            {campus.zones.map((z) => (
+              <option key={z.name} value={z.name}>
+                {z.name}
+              </option>
+            ))}
+          </select>
           <button type="submit" className="btn-primary">
             <Search className="h-4 w-4" />
             Search

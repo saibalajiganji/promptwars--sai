@@ -20,6 +20,7 @@ interface MapWidgetProps {
   pins?: MapPin[];
   center?: [number, number];
   zoom?: number;
+  campusBoundaryRadiusKm?: number;
   pickerMode?: boolean;
   selectedCoords?: [number, number] | null;
   onSelectCoords?: (lat: number, lng: number) => void;
@@ -29,8 +30,9 @@ interface MapWidgetProps {
 
 export const MapWidget: React.FC<MapWidgetProps> = ({
   pins = [],
-  center = [12.9716, 77.5946],
-  zoom = 12,
+  center = [12.9718, 77.5948],
+  zoom = 16,
+  campusBoundaryRadiusKm = 3.5,
   pickerMode = false,
   selectedCoords = null,
   onSelectCoords,
@@ -79,12 +81,22 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
 
     group.clearLayers();
 
+    // Campus geofence boundary ring
+    L.circle(center, {
+      radius: campusBoundaryRadiusKm * 1000,
+      color: '#0f172a',
+      weight: 1.5,
+      dashArray: '6 6',
+      fill: false,
+      opacity: 0.35,
+    }).addTo(group);
+
     if (pickerMode && selectedCoords) {
       L.circle(selectedCoords, {
-        radius: 500,
+        radius: 65,
         color: '#2563eb',
         fillColor: '#2563eb',
-        fillOpacity: 0.18,
+        fillOpacity: 0.2,
       }).addTo(group);
 
       L.circleMarker(selectedCoords, {
@@ -94,20 +106,20 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
         fillColor: '#2563eb',
         fillOpacity: 0.95,
       })
-        .bindPopup('Selected Approximate Area (~500m radius)')
+        .bindPopup('Selected Campus Building Zone (~65m radius)')
         .addTo(group);
 
-      map.setView(selectedCoords, Math.max(map.getZoom(), 13));
+      map.setView(selectedCoords, Math.max(map.getZoom(), 16));
     }
 
     pins.forEach((pin) => {
       const color = pin.type === 'lost' ? '#e11d48' : '#0d9488';
       const circle = L.circle([pin.approx_latitude, pin.approx_longitude], {
-        radius: 450,
+        radius: 55,
         color,
         weight: 1.5,
         fillColor: color,
-        fillOpacity: 0.14,
+        fillOpacity: 0.16,
       }).addTo(group);
 
       const marker = L.circleMarker([pin.approx_latitude, pin.approx_longitude], {
@@ -143,8 +155,8 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
       <div ref={containerRef} className={`w-full ${heightClass} z-0`} />
       <div className="pointer-events-none absolute bottom-2 left-2 z-[400] rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur">
         {pickerMode
-          ? 'Click anywhere on the map to mark approximate area (exact address stays private)'
-          : 'Privacy Mode: Pins show approximate 1 km area zones only'}
+          ? 'Click on the campus map to mark the building/zone (exact room stays private)'
+          : 'Campus Privacy Mode: Pins show approximate building zones only'}
       </div>
     </div>
   );

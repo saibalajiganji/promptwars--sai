@@ -220,11 +220,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <span>— Lost Something? Let AI Find It.</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <span>Privacy-First Ownership Verification</span>
+            <span>Campus-Only Privacy Verification</span>
             <span>•</span>
-            <span>Approximate Public Maps Only</span>
+            <span>Approximate Building Zones Only</span>
             <span>•</span>
-            <span>Support: safety@findit.ai</span>
+            <span>Campus Security Desk Handovers</span>
           </div>
         </div>
       </footer>

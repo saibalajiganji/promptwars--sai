@@ -75,18 +75,30 @@ async function runTests() {
     assert.equal(adminLogin.status, 200);
     const adminToken = adminLogin.data.token as string;
 
-    console.log('2. Testing lost item submission with photo upload...');
+    console.log('2. Testing campus lost item submission & geofence protection...');
+    const offCampusForm = new FormData();
+    offCampusForm.append('item_name', 'Off Campus Item');
+    offCampusForm.append('category', 'Bags and Backpacks');
+    offCampusForm.append('description', 'Should be rejected because it is outside campus radius.');
+    offCampusForm.append('date_lost', '2026-12-09');
+    offCampusForm.append('last_known_location', 'Far Away City');
+    offCampusForm.append('area', 'Central Library');
+    offCampusForm.append('latitude', '19.0760');
+    offCampusForm.append('longitude', '72.8777');
+    offCampusForm.append('colour', 'Black');
+    const offCampusRes = await req('/items/lost', { method: 'POST', body: offCampusForm }, ownerToken);
+    assert.equal(offCampusRes.status, 400);
+
     const lostForm = new FormData();
     lostForm.append('item_name', 'Blue Patagonia Backpack');
-    lostForm.append('category', 'Bags and Luggage');
+    lostForm.append('category', 'Bags and Backpacks');
     lostForm.append('description', 'Navy blue 28L Patagonia daypack with laptop sleeve and side water bottle pocket.');
     lostForm.append('date_lost', '2026-12-09');
     lostForm.append('time_lost', '10:30');
-    lostForm.append('last_known_location', 'MG Road Metro Platform 1');
-    lostForm.append('city', 'Bengaluru');
-    lostForm.append('area', 'MG Road');
-    lostForm.append('latitude', '12.9755');
-    lostForm.append('longitude', '77.6066');
+    lostForm.append('last_known_location', 'Central Library 2nd Floor Reading Room');
+    lostForm.append('area', 'Central Library');
+    lostForm.append('latitude', '12.9724');
+    lostForm.append('longitude', '77.5942');
     lostForm.append('brand_model', 'Patagonia Refugio 28L');
     lostForm.append('colour', 'Navy Blue');
     lostForm.append('distinguishing_marks', 'Yellow mountain enamel pin on front strap');
@@ -101,20 +113,19 @@ async function runTests() {
     console.log('3. Testing found item submission & autonomous AI matching...');
     const foundForm = new FormData();
     foundForm.append('item_name', 'Navy Blue Patagonia Daypack');
-    foundForm.append('category', 'Bags and Luggage');
-    foundForm.append('description', 'Found a navy blue Patagonia backpack near MG Road Metro gate with a red carabiner.');
+    foundForm.append('category', 'Bags and Backpacks');
+    foundForm.append('description', 'Found a navy blue Patagonia backpack near Central Library study stairs with a red carabiner.');
     foundForm.append('date_found', '2026-12-09');
     foundForm.append('time_found', '11:45');
-    foundForm.append('location_found', 'MG Road Metro Exit Staircase');
-    foundForm.append('city', 'Bengaluru');
-    foundForm.append('area', 'MG Road');
-    foundForm.append('latitude', '12.9758');
-    foundForm.append('longitude', '77.6069');
+    foundForm.append('location_found', 'Central Library Entrance Desk');
+    foundForm.append('area', 'Central Library');
+    foundForm.append('latitude', '12.9725');
+    foundForm.append('longitude', '77.5943');
     foundForm.append('colour', 'Navy Blue');
     foundForm.append('brand_model', 'Patagonia');
     foundForm.append('visible_characteristics', 'Red carabiner on top handle and enamel pin on strap');
-    foundForm.append('possession_status', 'With Finder');
-    foundForm.append('preferred_handover_location', 'MG Road Metro Security Booth');
+    foundForm.append('possession_status', 'Left at Central Library Helpdesk');
+    foundForm.append('preferred_handover_location', 'Central Library Front Helpdesk');
     foundForm.append('images', new Blob([new Uint8Array(makeTestPngBuffer([22, 48, 115]))], { type: 'image/png' }), 'found-bag.png');
 
     const foundRes = await req('/items/found', { method: 'POST', body: foundForm }, finderToken);
@@ -227,48 +238,46 @@ async function runTests() {
     assert.equal(recFinal.data.recovery.current_stage, 9);
     assert.equal(recFinal.data.recovery.stage_label, 'Case Closed');
 
-    console.log('8. Testing high-value Identity Document escalation & Admin resolution...');
+    console.log('8. Testing high-value Campus Student ID escalation & Admin resolution...');
     const idLostForm = new FormData();
-    idLostForm.append('item_name', 'Indian Passport');
-    idLostForm.append('category', 'Documents and Identity Cards');
-    idLostForm.append('description', 'Lost navy blue passport cover near Central Station.');
+    idLostForm.append('item_name', 'University Student ID Card');
+    idLostForm.append('category', 'Student ID & Access Cards');
+    idLostForm.append('description', 'Lost blue campus student ID lanyard near Engineering Wing.');
     idLostForm.append('date_lost', '2026-12-09');
-    idLostForm.append('last_known_location', 'Central Station');
-    idLostForm.append('city', 'Bengaluru');
-    idLostForm.append('area', 'Majestic');
+    idLostForm.append('last_known_location', 'Engineering & CS Wing Corridor');
+    idLostForm.append('area', 'Engineering & CS Wing');
     idLostForm.append('colour', 'Navy Blue');
-    idLostForm.append('confidential_details', 'Last 4 digits 9912 issued in Bengaluru');
+    idLostForm.append('confidential_details', 'Roll number ending 9912 CSE Batch 2026');
     await req('/items/lost', { method: 'POST', body: idLostForm }, ownerToken);
 
     const idFoundForm = new FormData();
-    idFoundForm.append('item_name', 'Passport in Navy Cover');
-    idFoundForm.append('category', 'Documents and Identity Cards');
-    idFoundForm.append('description', 'Found a passport inside a navy blue holder at Majestic Station.');
+    idFoundForm.append('item_name', 'Student ID Card on Blue Lanyard');
+    idFoundForm.append('category', 'Student ID & Access Cards');
+    idFoundForm.append('description', 'Found a student ID card on a navy blue lanyard outside CS Lab.');
     idFoundForm.append('date_found', '2026-12-09');
-    idFoundForm.append('location_found', 'Majestic Concourse');
-    idFoundForm.append('city', 'Bengaluru');
-    idFoundForm.append('area', 'Majestic');
+    idFoundForm.append('location_found', 'Engineering & CS Wing Lab Lobby');
+    idFoundForm.append('area', 'Engineering & CS Wing');
     idFoundForm.append('colour', 'Navy Blue');
-    idFoundForm.append('preferred_handover_location', 'Station Police Desk');
+    idFoundForm.append('preferred_handover_location', 'CSE Department Office');
     const idFoundRes = await req('/items/found', { method: 'POST', body: idFoundForm }, finderToken);
     const idMatchId = idFoundRes.data.matchesDiscovered[0].matchId as number;
 
     await req(`/matches/${idMatchId}/verification/start`, { method: 'POST' }, ownerToken);
     await req(
       `/matches/${idMatchId}/verification/answer`,
-      { method: 'POST', body: JSON.stringify({ answer: 'Last 4 digits 9912 issued in Bengaluru' }) },
+      { method: 'POST', body: JSON.stringify({ answer: 'Roll number ending 9912 CSE Batch 2026' }) },
       ownerToken
     );
     const idAns2 = await req(
       `/matches/${idMatchId}/verification/answer`,
-      { method: 'POST', body: JSON.stringify({ answer: 'Indian Passport Navy Blue cover lost near Central Station' }) },
+      { method: 'POST', body: JSON.stringify({ answer: 'University Student ID Card Navy Blue lanyard Engineering Wing' }) },
       ownerToken
     );
     assert.equal(idAns2.data.session.status, 'Additional Verification Required');
 
     const idAns3 = await req(
       `/matches/${idMatchId}/verification/answer`,
-      { method: 'POST', body: JSON.stringify({ answer: 'Last seen at Central Station Majestic on 2026-12-09' }) },
+      { method: 'POST', body: JSON.stringify({ answer: 'Last seen at Engineering & CS Wing Corridor on 2026-12-09' }) },
       ownerToken
     );
     assert.equal(idAns3.data.session.status, 'Admin Review Required');

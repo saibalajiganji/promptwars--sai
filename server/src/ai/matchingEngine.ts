@@ -13,14 +13,16 @@ export interface MatchingWeights {
 }
 
 const CATEGORY_COMPATIBILITY: Record<string, Record<string, number>> = {
-  'Mobile Phones': { Electronics: 75, 'Jewellery and Accessories': 20 },
-  Electronics: { 'Mobile Phones': 75, 'Books and Stationery': 25 },
-  'Wallets and Purses': { 'Bags and Luggage': 55, 'Documents and Identity Cards': 50 },
-  'Bags and Luggage': { 'Wallets and Purses': 55, Clothing: 30 },
-  'Documents and Identity Cards': { 'Wallets and Purses': 50, 'Books and Stationery': 25 },
-  'Jewellery and Accessories': { Clothing: 25, 'Wallets and Purses': 25 },
-  Keys: { 'Vehicles and Accessories': 50, Other: 25 },
-  'Vehicles and Accessories': { Keys: 50, Electronics: 20 },
+  'Mobile Phones': { 'Electronics & Chargers': 75, 'Laptops & Tablets': 35 },
+  'Laptops & Tablets': { 'Electronics & Chargers': 75, 'Mobile Phones': 35, 'Bags and Backpacks': 30 },
+  'Electronics & Chargers': { 'Mobile Phones': 75, 'Laptops & Tablets': 75, 'Books, Notes & Lab Gear': 25 },
+  'Wallets and Purses': { 'Bags and Backpacks': 55, 'Student ID & Access Cards': 55 },
+  'Bags and Backpacks': { 'Wallets and Purses': 55, 'Books, Notes & Lab Gear': 35, 'Clothing & Sports Gear': 30 },
+  'Student ID & Access Cards': { 'Wallets and Purses': 55, 'Keys & Hostel Tags': 35 },
+  'Jewellery and Accessories': { 'Clothing & Sports Gear': 25, 'Wallets and Purses': 25 },
+  'Keys & Hostel Tags': { 'Cycles & Helmets': 50, 'Student ID & Access Cards': 35, Other: 25 },
+  'Cycles & Helmets': { 'Keys & Hostel Tags': 50, 'Clothing & Sports Gear': 25 },
+  'Books, Notes & Lab Gear': { 'Bags and Backpacks': 35, 'Electronics & Chargers': 25 },
 };
 
 export function getMatchingWeights(): MatchingWeights {

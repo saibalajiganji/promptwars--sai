@@ -1,8 +1,28 @@
 import { Router } from 'express';
 import { getDb } from '../db/database.js';
 import { AuthedRequest, requireAuth } from '../auth.js';
+import { DEFAULT_CAMPUS_CONFIG } from '../constants.js';
 
 const router = Router();
+
+export function getCampusConfig() {
+  const db = getDb();
+  const row = db
+    .prepare(`SELECT value_json FROM platform_settings WHERE key = 'campus_config'`)
+    .get() as { value_json: string } | undefined;
+  if (row) {
+    try {
+      return { ...DEFAULT_CAMPUS_CONFIG, ...JSON.parse(row.value_json) };
+    } catch {
+      return DEFAULT_CAMPUS_CONFIG;
+    }
+  }
+  return DEFAULT_CAMPUS_CONFIG;
+}
+
+router.get('/public/campus', (_req, res) => {
+  res.json({ campus: getCampusConfig() });
+});
 
 function getThumb(itemType: 'lost' | 'found', itemId: number): string | null {
   const db = getDb();
@@ -66,6 +86,7 @@ router.get('/public/stats', (_req, res) => {
   ).map((s) => ({ ...s, is_demo: Boolean(s.is_demo) }));
 
   res.json({
+    campus: getCampusConfig(),
     stats: {
       totalLost,
       totalFound,
@@ -184,6 +205,7 @@ router.get('/dashboard', requireAuth, (req: AuthedRequest, res) => {
     .all(uid, uid);
 
   res.json({
+    campus: getCampusConfig(),
     stats: {
       lostReported,
       foundReported,

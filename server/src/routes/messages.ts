@@ -205,10 +205,10 @@ router.get('/conversations/:id', requireAuth, (req: AuthedRequest, res) => {
   });
 
   const safeHandoverTips = [
-    `Suggested public venue: ${conv.preferred_handover_location || 'Main transit security helpdesk or police station lobby'}`,
-    'Meet during daylight hours in a well-lit area with CCTV or staff present.',
-    'Do not share home addresses, banking details, or pay advance fees.',
-    'Confirm handover in the Recovery Tracker together at the meeting.',
+    `Suggested campus venue: ${conv.preferred_handover_location || 'Campus Security Office or Central Library Helpdesk'}`,
+    'Meet during campus hours in a staffed building lobby with CCTV.',
+    'Do not share hostel room numbers, banking details, or pay advance fees.',
+    'Confirm handover in the Recovery Tracker together at the campus desk.',
   ];
 
   res.json({

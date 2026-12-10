@@ -18,8 +18,10 @@ import {
 import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { StatusPill } from '../components/ConfidenceBadge';
+import { CampusConfig, DEFAULT_CAMPUS_CONFIG } from '../types';
 
 interface PublicStatsResponse {
+  campus?: CampusConfig;
   stats: {
     totalLost: number;
     totalFound: number;
@@ -92,17 +94,17 @@ export const LandingPage: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-tealaccent-400/30 bg-tealaccent-500/10 px-3.5 py-1 text-xs font-semibold text-tealaccent-400">
                 <Sparkles className="h-3.5 w-3.5" />
-                Autonomous Multi-Modal Lost & Found AI
+                {data?.campus?.campusName || DEFAULT_CAMPUS_CONFIG.campusName} • Campus-Only AI Recovery
               </div>
               <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-tight">
-                Lost Something?{' '}
+                Lost Something on Campus?{' '}
                 <span className="bg-gradient-to-r from-electric-400 to-tealaccent-400 bg-clip-text text-transparent">
                   Let AI Find It.
                 </span>
               </h1>
               <p className="mt-5 max-w-xl text-base sm:text-lg text-slate-300 leading-relaxed">
-                FINDIT AI connects lost belongings with finders using computer vision, semantic NLP, geospatial proximity,
-                and privacy-first ownership verification—coordinating every step to safe recovery.
+                FINDIT AI connects students and campus staff who lost belongings with finders across your campus
+                buildings—using computer vision, NLP matching, building-zone proximity, and safe campus desk handovers.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3.5">

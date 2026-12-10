@@ -4,6 +4,7 @@ import { getDb } from '../db/database.js';
 import { AuthedRequest, requireAdmin, requireAuth } from '../auth.js';
 import { advanceRecoveryStage, reEvaluateAllMatches } from '../ai/agentWorkflows.js';
 import { createNotification } from '../services/notifications.js';
+import { getCampusConfig } from './public.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -343,6 +344,36 @@ router.put('/settings/weights', (req, res) => {
 
   const reEvalResult = reEvaluate ? reEvaluateAllMatches() : null;
   res.json({ weights: normalized, reEvaluation: reEvalResult });
+});
+
+router.get('/settings/campus', (_req, res) => {
+  res.json({ campus: getCampusConfig() });
+});
+
+router.put('/settings/campus', (req, res) => {
+  const schema = z.object({
+    campusName: z.string().trim().min(2).max(120),
+    shortName: z.string().trim().min(2).max(40),
+    centerLat: z.number().min(-90).max(90),
+    centerLng: z.number().min(-180).max(180),
+    geofenceRadiusKm: z.number().min(0.5).max(15),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid campus configuration' });
+    return;
+  }
+
+  const current = getCampusConfig();
+  const updated = { ...current, ...parsed.data };
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO platform_settings (key, value_json, updated_at)
+     VALUES ('campus_config', ?, datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = datetime('now')`
+  ).run(JSON.stringify(updated));
+
+  res.json({ campus: updated });
 });
 
 export default router;

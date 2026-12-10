@@ -295,12 +295,12 @@ function buildVerificationQuestions(lost: LostItemRow, found: FoundItemRow): Arr
   if (lost.confidential_details && lost.confidential_details.trim().length > 2) {
     questions.push({
       questionText:
-        lost.category === 'Mobile Phones'
-          ? 'Please describe a private identifying detail of the device (such as lock-screen wallpaper, case interior note, or last 4 characters of a protected identifier).'
+        lost.category === 'Mobile Phones' || lost.category === 'Laptops & Tablets'
+          ? 'Please describe a private identifying detail of the device (such as lock-screen wallpaper, sticker inside lid/case, or last 4 characters of a protected identifier).'
           : lost.category === 'Wallets and Purses'
           ? 'Please describe specific contents or a private detail inside the wallet/purse that is not visible in public photos.'
-          : lost.category === 'Documents and Identity Cards'
-          ? 'Please provide a partial verification detail from the document (such as issuing authority or last 4 digits — do not post full sensitive numbers publicly).'
+          : lost.category === 'Student ID & Access Cards'
+          ? 'Please provide a partial verification detail from the campus ID/card (such as department/batch year or last 4 digits — do not post full sensitive numbers publicly).'
           : 'Can you identify a private detail or non-visible characteristic recorded on your ownership profile?',
       expectedSource: 'confidential_details',
       expectedReference: lost.confidential_details,
@@ -429,7 +429,7 @@ export function initiateOwnershipVerification(matchId: number, claimantUserId: n
     | undefined;
 
   if (!session) {
-    const isIdentityDoc = lost.category === 'Documents and Identity Cards';
+    const isIdentityDoc = lost.category === 'Student ID & Access Cards';
     const ins = db
       .prepare(
         `INSERT INTO verification_sessions (match_id, claimant_user_id, status, attempts_used, max_attempts, current_question_index, requires_admin_review)
@@ -551,7 +551,7 @@ export async function submitVerificationAnswer(
   let newSessionStatus = session.status;
   let requiresAdmin = session.requires_admin_review;
 
-  const isIdentityDoc = lost.category === 'Documents and Identity Cards';
+  const isIdentityDoc = lost.category === 'Student ID & Access Cards';
   const hasMoreQuestions = session.current_question_index < questions.length - 1;
 
   if (evalResult.passed) {

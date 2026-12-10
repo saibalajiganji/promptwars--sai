@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { apiFetch } from '../api';
-import { ITEM_CATEGORIES, POSSESSION_STATUSES } from '../types';
+import { CampusConfig, DEFAULT_CAMPUS_CONFIG, ITEM_CATEGORIES, POSSESSION_STATUSES } from '../types';
 import { MapWidget } from '../components/MapWidget';
 
 export const ReportFoundPage: React.FC = () => {
   const navigate = useNavigate();
   const today = new Date().toISOString().slice(0, 10);
+  const [campus, setCampus] = useState<CampusConfig>(DEFAULT_CAMPUS_CONFIG);
 
   const [itemName, setItemName] = useState('');
   const [category, setCategory] = useState<string>(ITEM_CATEGORIES[0]);
@@ -15,18 +16,42 @@ export const ReportFoundPage: React.FC = () => {
   const [dateFound, setDateFound] = useState(today);
   const [timeFound, setTimeFound] = useState('15:00');
   const [locationFound, setLocationFound] = useState('');
-  const [city, setCity] = useState('Bengaluru');
-  const [area, setArea] = useState('');
-  const [coords, setCoords] = useState<[number, number] | null>([12.9716, 77.5946]);
+  const [area, setArea] = useState<string>(DEFAULT_CAMPUS_CONFIG.zones[0].name);
+  const [coords, setCoords] = useState<[number, number] | null>([
+    DEFAULT_CAMPUS_CONFIG.zones[0].latitude,
+    DEFAULT_CAMPUS_CONFIG.zones[0].longitude,
+  ]);
   const [colour, setColour] = useState('');
   const [brandModel, setBrandModel] = useState('');
   const [visibleChars, setVisibleChars] = useState('');
   const [possessionStatus, setPossessionStatus] = useState<string>(POSSESSION_STATUSES[0]);
-  const [preferredHandover, setPreferredHandover] = useState('');
+  const [preferredHandover, setPreferredHandover] = useState<string>(DEFAULT_CAMPUS_CONFIG.zones[0].handoverSpot);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [resultInfo, setResultInfo] = useState<{ itemId: number; matchCount: number } | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ campus: CampusConfig }>('/public/campus')
+      .then((res) => {
+        setCampus(res.campus);
+        if (res.campus.zones[0]) {
+          setArea(res.campus.zones[0].name);
+          setCoords([res.campus.zones[0].latitude, res.campus.zones[0].longitude]);
+          setPreferredHandover(res.campus.zones[0].handoverSpot);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleZoneChange = (zoneName: string) => {
+    setArea(zoneName);
+    const z = campus.zones.find((item) => item.name === zoneName);
+    if (z) {
+      setCoords([z.latitude, z.longitude]);
+      setPreferredHandover(z.handoverSpot);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files || []).slice(0, 5);
@@ -45,7 +70,7 @@ export const ReportFoundPage: React.FC = () => {
       fd.append('date_found', dateFound);
       fd.append('time_found', timeFound);
       fd.append('location_found', locationFound);
-      fd.append('city', city);
+      fd.append('city', campus.campusName);
       fd.append('area', area);
       if (coords) {
         fd.append('latitude', String(coords[0]));
@@ -104,9 +129,12 @@ export const ReportFoundPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">Report Found Item</h1>
+        <span className="inline-block rounded-full bg-tealaccent-50 px-3 py-1 text-xs font-semibold text-tealaccent-700 mb-2">
+          {campus.campusName} Only
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">Report Found Item on Campus</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Help reunite an item with its owner. Please do not enter sensitive serial numbers, passwords, or full ID numbers.
+          Help return a lost item to a fellow student or staff member. Never post private ID numbers or passwords.
         </p>
       </div>
 
@@ -194,39 +222,38 @@ export const ReportFoundPage: React.FC = () => {
           />
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">City *</label>
-            <input type="text" required value={city} onChange={(e) => setCity(e.target.value)} className="input-field" />
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Campus Zone / Building *</label>
+            <select value={area} onChange={(e) => handleZoneChange(e.target.value)} className="input-field">
+              {campus.zones.map((z) => (
+                <option key={z.name} value={z.name}>
+                  {z.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Area *</label>
-            <input
-              type="text"
-              required
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              placeholder="e.g., Indiranagar"
-              className="input-field"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Exact or Approx Location Found *</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Specific Spot / Room Found *</label>
             <input
               type="text"
               required
               value={locationFound}
               onChange={(e) => setLocationFound(e.target.value)}
-              placeholder="e.g., Metro Ticket Counter"
+              placeholder="e.g., Library Study Desk 4, Canteen Counter"
               className="input-field"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Select Approximate Area on Map</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            Pin Location on Campus Map (restricted to {campus.campusName} boundary)
+          </label>
           <MapWidget
             pickerMode
+            center={[campus.centerLat, campus.centerLng]}
+            campusBoundaryRadiusKm={campus.geofenceRadiusKm}
             selectedCoords={coords}
             onSelectCoords={(lat, lng) => setCoords([lat, lng])}
             heightClass="h-64"

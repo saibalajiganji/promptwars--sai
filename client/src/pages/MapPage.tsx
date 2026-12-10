@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Sparkles } from 'lucide-react';
 import { apiFetch } from '../api';
-import { ITEM_CATEGORIES } from '../types';
+import { CampusConfig, DEFAULT_CAMPUS_CONFIG, ITEM_CATEGORIES } from '../types';
 import { MapPin as MapPinData, MapWidget } from '../components/MapWidget';
 import { ConfidenceBadge } from '../components/ConfidenceBadge';
 
@@ -18,6 +18,7 @@ interface LocationMatch {
 }
 
 export const MapPage: React.FC = () => {
+  const [campus, setCampus] = useState<CampusConfig>(DEFAULT_CAMPUS_CONFIG);
   const [pins, setPins] = useState<MapPinData[]>([]);
   const [locationMatches, setLocationMatches] = useState<LocationMatch[]>([]);
   const [typeFilter, setTypeFilter] = useState<'all' | 'lost' | 'found'>('all');
@@ -26,6 +27,9 @@ export const MapPage: React.FC = () => {
   const [selectedPin, setSelectedPin] = useState<MapPinData | null>(null);
 
   useEffect(() => {
+    apiFetch<{ campus: CampusConfig }>('/public/campus')
+      .then((res) => setCampus(res.campus))
+      .catch(() => {});
     apiFetch<{ pins: MapPinData[]; locationMatches: LocationMatch[] }>('/items/map').then((res) => {
       setPins(res.pins);
       setLocationMatches(res.locationMatches);
@@ -45,10 +49,10 @@ export const MapPage: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 flex items-center gap-2">
             <MapPin className="h-7 w-7 text-electric-600" />
-            Interactive Lost & Found Map
+            Interactive Campus Map ({campus.campusName})
           </h1>
           <p className="text-sm text-slate-500">
-            Displays approximate public area zones (~1 km radius). Exact handover locations remain private until verified.
+            Displays approximate campus building zones inside the campus boundary. Exact handover desks unlock after verification.
           </p>
         </div>
 
@@ -65,7 +69,7 @@ export const MapPage: React.FC = () => {
       {/* Filter Bar */}
       <div className="card-surface p-4 grid gap-3 sm:grid-cols-3">
         <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)} className="input-field text-xs">
-          <option value="all">Show All Pins</option>
+          <option value="all">Show All Campus Pins</option>
           <option value="lost">Lost Reports Only</option>
           <option value="found">Found Reports Only</option>
         </select>
@@ -77,19 +81,23 @@ export const MapPage: React.FC = () => {
             </option>
           ))}
         </select>
-        <input
-          type="text"
-          value={areaFilter}
-          onChange={(e) => setAreaFilter(e.target.value)}
-          placeholder="Filter by neighborhood / area..."
-          className="input-field text-xs"
-        />
+        <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="input-field text-xs">
+          <option value="">All Campus Zones</option>
+          {campus.zones.map((z) => (
+            <option key={z.name} value={z.name}>
+              {z.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <MapWidget
             pins={filteredPins}
+            center={[campus.centerLat, campus.centerLng]}
+            zoom={16}
+            campusBoundaryRadiusKm={campus.geofenceRadiusKm}
             heightClass="h-[460px]"
             onPinClick={(p) => setSelectedPin(p)}
           />

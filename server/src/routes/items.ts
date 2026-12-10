@@ -8,6 +8,7 @@ import { analyzeImageFile } from '../ai/vision.js';
 import { extractItemFeatures, generateTextEmbedding } from '../ai/nlp.js';
 import { haversineDistanceKm } from '../ai/geoTime.js';
 import { runNewFoundItemWorkflow, runNewLostItemWorkflow } from '../ai/agentWorkflows.js';
+import { getCampusConfig } from './public.js';
 
 const router = Router();
 
@@ -18,8 +19,8 @@ const lostItemSchema = z.object({
   date_lost: z.string().trim().min(4),
   time_lost: z.string().trim().optional().default('12:00'),
   last_known_location: z.string().trim().min(2).max(240),
-  city: z.string().trim().min(2).max(100),
-  area: z.string().trim().min(2).max(120),
+  city: z.string().trim().max(100).optional().default(''),
+  area: z.string().trim().min(2, 'Please select or enter a campus zone/building').max(120),
   latitude: z.coerce.number().min(-90).max(90).optional().nullable(),
   longitude: z.coerce.number().min(-180).max(180).optional().nullable(),
   brand_model: z.string().trim().max(120).optional().default(''),
@@ -37,14 +38,14 @@ const foundItemSchema = z.object({
   date_found: z.string().trim().min(4),
   time_found: z.string().trim().optional().default('12:00'),
   location_found: z.string().trim().min(2).max(240),
-  city: z.string().trim().min(2).max(100),
-  area: z.string().trim().min(2).max(120),
+  city: z.string().trim().max(100).optional().default(''),
+  area: z.string().trim().min(2, 'Please select or enter a campus zone/building').max(120),
   latitude: z.coerce.number().min(-90).max(90).optional().nullable(),
   longitude: z.coerce.number().min(-180).max(180).optional().nullable(),
   colour: z.string().trim().min(2).max(60),
   brand_model: z.string().trim().max(120).optional().default(''),
   visible_characteristics: z.string().trim().max(600).optional().default(''),
-  possession_status: z.enum(POSSESSION_STATUSES).optional().default('With Finder'),
+  possession_status: z.enum(POSSESSION_STATUSES).optional().default('With Finder (Student / Staff)'),
   preferred_handover_location: z.string().trim().min(2).max(240),
   confidential_notes: z.string().trim().max(600).optional().default(''),
 });
@@ -149,10 +150,31 @@ router.post('/lost', requireAuth, imageUpload.array('images', 5), async (req: Au
   }
 
   const d = parsed.data;
+  const campus = getCampusConfig();
+  const campusCity = d.city.trim() || campus.campusName;
+
+  let lat = d.latitude ?? null;
+  let lng = d.longitude ?? null;
+  if (lat === null || lng === null) {
+    const matchedZone = campus.zones.find((z: { name: string }) => z.name.toLowerCase() === d.area.toLowerCase());
+    if (matchedZone) {
+      lat = matchedZone.latitude;
+      lng = matchedZone.longitude;
+    }
+  } else {
+    const distFromCampus = haversineDistanceKm(campus.centerLat, campus.centerLng, lat, lng);
+    if (distFromCampus !== null && distFromCampus > campus.geofenceRadiusKm) {
+      res.status(400).json({
+        error: `Selected map point is ${distFromCampus} km from ${campus.campusName}. FINDIT AI only accepts items lost within campus (${campus.geofenceRadiusKm} km geofence).`,
+      });
+      return;
+    }
+  }
+
   const db = getDb();
   const ts = parseTimestampMs(d.date_lost, d.time_lost);
-  const approxLat = approximateCoordinate(d.latitude);
-  const approxLng = approximateCoordinate(d.longitude);
+  const approxLat = approximateCoordinate(lat);
+  const approxLng = approximateCoordinate(lng);
 
   const features = extractItemFeatures({
     itemName: d.item_name,
@@ -185,10 +207,10 @@ router.post('/lost', requireAuth, imageUpload.array('images', 5), async (req: Au
       d.time_lost,
       ts,
       d.last_known_location,
-      d.city,
+      campusCity,
       d.area,
-      d.latitude ?? null,
-      d.longitude ?? null,
+      lat,
+      lng,
       approxLat,
       approxLng,
       d.brand_model,
@@ -246,10 +268,31 @@ router.post('/found', requireAuth, imageUpload.array('images', 5), async (req: A
   }
 
   const d = parsed.data;
+  const campus = getCampusConfig();
+  const campusCity = d.city.trim() || campus.campusName;
+
+  let lat = d.latitude ?? null;
+  let lng = d.longitude ?? null;
+  if (lat === null || lng === null) {
+    const matchedZone = campus.zones.find((z: { name: string }) => z.name.toLowerCase() === d.area.toLowerCase());
+    if (matchedZone) {
+      lat = matchedZone.latitude;
+      lng = matchedZone.longitude;
+    }
+  } else {
+    const distFromCampus = haversineDistanceKm(campus.centerLat, campus.centerLng, lat, lng);
+    if (distFromCampus !== null && distFromCampus > campus.geofenceRadiusKm) {
+      res.status(400).json({
+        error: `Selected map point is ${distFromCampus} km from ${campus.campusName}. FINDIT AI only accepts items found within campus (${campus.geofenceRadiusKm} km geofence).`,
+      });
+      return;
+    }
+  }
+
   const db = getDb();
   const ts = parseTimestampMs(d.date_found, d.time_found);
-  const approxLat = approximateCoordinate(d.latitude);
-  const approxLng = approximateCoordinate(d.longitude);
+  const approxLat = approximateCoordinate(lat);
+  const approxLng = approximateCoordinate(lng);
 
   const features = extractItemFeatures({
     itemName: d.item_name,
@@ -282,10 +325,10 @@ router.post('/found', requireAuth, imageUpload.array('images', 5), async (req: A
       d.time_found,
       ts,
       d.location_found,
-      d.city,
+      campusCity,
       d.area,
-      d.latitude ?? null,
-      d.longitude ?? null,
+      lat,
+      lng,
       approxLat,
       approxLng,
       d.colour,

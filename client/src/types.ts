@@ -1,24 +1,59 @@
 export const ITEM_CATEGORIES = [
-  'Electronics',
+  'Student ID & Access Cards',
   'Mobile Phones',
+  'Laptops & Tablets',
+  'Electronics & Chargers',
   'Wallets and Purses',
-  'Bags and Luggage',
-  'Documents and Identity Cards',
+  'Bags and Backpacks',
+  'Books, Notes & Lab Gear',
+  'Keys & Hostel Tags',
   'Jewellery and Accessories',
-  'Clothing',
-  'Keys',
-  'Books and Stationery',
-  'Vehicles and Accessories',
-  'Pets',
+  'Clothing & Sports Gear',
+  'Cycles & Helmets',
   'Other',
 ] as const;
 
 export const POSSESSION_STATUSES = [
-  'With Finder',
-  'Left at Venue Security / Helpdesk',
-  'Deposited at Police Station',
-  'With Building / Campus Reception',
+  'With Finder (Student / Staff)',
+  'Deposited at Campus Security Office',
+  'Left at Central Library Helpdesk',
+  'With Hostel Warden / Reception',
+  'With Department Office / Lab Desk',
 ] as const;
+
+export interface CampusZone {
+  name: string;
+  latitude: number;
+  longitude: number;
+  handoverSpot: string;
+}
+
+export interface CampusConfig {
+  campusName: string;
+  shortName: string;
+  centerLat: number;
+  centerLng: number;
+  geofenceRadiusKm: number;
+  zones: CampusZone[];
+}
+
+export const DEFAULT_CAMPUS_CONFIG: CampusConfig = {
+  campusName: 'Main University Campus',
+  shortName: 'Campus',
+  centerLat: 12.9718,
+  centerLng: 77.5948,
+  geofenceRadiusKm: 3.5,
+  zones: [
+    { name: 'Central Library', latitude: 12.9724, longitude: 77.5942, handoverSpot: 'Central Library Front Helpdesk' },
+    { name: 'Main Academic Block', latitude: 12.9718, longitude: 77.5952, handoverSpot: 'Academic Block Reception Desk' },
+    { name: 'Engineering & CS Wing', latitude: 12.9731, longitude: 77.5961, handoverSpot: 'CSE Department Office' },
+    { name: 'Student Union & Cafeteria', latitude: 12.9709, longitude: 77.5945, handoverSpot: 'Student Union Helpdesk' },
+    { name: 'Hostel Quadrangle', latitude: 12.9698, longitude: 77.5934, handoverSpot: 'Hostel Warden Office' },
+    { name: 'Sports Complex & Ground', latitude: 12.9704, longitude: 77.5968, handoverSpot: 'Sports Complex Equipment Desk' },
+    { name: 'Main Campus Gate & Security', latitude: 12.9712, longitude: 77.5928, handoverSpot: 'Main Gate Campus Security Post' },
+    { name: 'Auditorium & Admin Block', latitude: 12.9728, longitude: 77.5935, handoverSpot: 'Admin Block Security Desk' },
+  ],
+};
 
 export interface User {
   id: number;

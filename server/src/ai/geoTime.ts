@@ -72,38 +72,38 @@ export function compareLocations(
   });
 
   if (distanceKm !== null) {
-    let geoScore = 10;
-    if (distanceKm <= 0.5) geoScore = 100;
-    else if (distanceKm <= 1.5) geoScore = 92;
-    else if (distanceKm <= 3.5) geoScore = 82;
-    else if (distanceKm <= 8) geoScore = 68;
-    else if (distanceKm <= 20) geoScore = 48;
-    else if (distanceKm <= 50) geoScore = 26;
-    else geoScore = 10;
+    let geoScore = 15;
+    if (distanceKm <= 0.08) geoScore = 100;
+    else if (distanceKm <= 0.25) geoScore = 92;
+    else if (distanceKm <= 0.6) geoScore = 80;
+    else if (distanceKm <= 1.5) geoScore = 64;
+    else if (distanceKm <= 3.5) geoScore = 44;
+    else geoScore = 15;
 
-    if (sameArea && geoScore < 90) geoScore = Math.min(100, geoScore + 10);
+    if (sameArea && geoScore < 94) geoScore = Math.min(100, geoScore + 10);
     if (landmarkHits > 0) geoScore = Math.min(100, geoScore + Math.min(8, landmarkHits * 4));
 
+    const distLabel = distanceKm < 1 ? `${Math.round(distanceKm * 1000)} m` : `${distanceKm} km`;
     return {
       score: Math.round(geoScore),
       distanceKm,
-      reason: `Approximate distance ${distanceKm} km (${found.area}, ${found.city})${
-        landmarkHits > 0 ? ` with ${landmarkHits} shared area/landmark cue(s)` : ''
+      reason: `Campus distance ${distLabel} (${found.area})${
+        landmarkHits > 0 ? ` with ${landmarkHits} shared building/landmark cue(s)` : ''
       }.`,
     };
   }
 
-  let textScore = 15;
-  if (sameCity && sameArea) textScore = 92;
-  else if (sameCity) textScore = 65 + Math.min(25, landmarkHits * 10);
-  else if (landmarkHits > 0) textScore = 45;
+  let textScore = 25;
+  if (sameCity && sameArea) textScore = 95;
+  else if (sameCity) textScore = 68 + Math.min(25, landmarkHits * 10);
+  else if (landmarkHits > 0) textScore = 50;
 
   return {
     score: Math.round(Math.min(100, textScore)),
     distanceKm: null,
-    reason: sameCity
-      ? `Same city (${found.city})${sameArea ? ` and matching area (${found.area})` : ''}.`
-      : `Different cities (${lost.city} vs ${found.city}).`,
+    reason: sameArea
+      ? `Same campus zone (${found.area}).`
+      : `On-campus zone (${found.area} vs ${lost.area}).`,
   };
 }
 
