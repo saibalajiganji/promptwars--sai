@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+}
+
+.card-surface {
+  @apply bg-white rounded-2xl border border-slate-200/80 shadow-card transition-all duration-200;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-electric-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-electric-700 focus:outline-none focus:ring-2 focus:ring-electric-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition;
+}
+
+.btn-navy {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy-800 focus:outline-none focus:ring-2 focus:ring-navy-700 focus:ring-offset-2 disabled:opacity-50 transition;
+}
+
+.btn-teal {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-tealaccent-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-tealaccent-700 focus:outline-none focus:ring-2 focus:ring-tealaccent-500 focus:ring-offset-2 disabled:opacity-50 transition;
+}
+
+.btn-outline {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-electric-500 focus:ring-offset-2 disabled:opacity-50 transition;
+}
+
+.input-field {
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/20 transition;
+}
